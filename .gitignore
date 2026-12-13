@@ -1,0 +1,11 @@
+/build/
+/_excitebike.nes
+/_excitebike.nes.ram.nl
+/PRG_ROM.bin
+/copy_*
+/*.o
+/*.lst
+/*.dbg
+/z_listing.asm
+/z_debug.txt
+/CMakeUserPresets.json

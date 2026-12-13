@@ -1,0 +1,8 @@
+NES emulation core
+
+Source: https://github.com/mallory-scotton/nes-emulator
+Vendored revision: 48a203e16c4e448907586616fabef4be1b1cd0d1
+License: MIT; see LICENSE.md.
+
+Local changes remove the SFML keyboard dependency, accept controller state from
+the SDL frontend, and expose deterministic frame stepping for ROM smoke tests.

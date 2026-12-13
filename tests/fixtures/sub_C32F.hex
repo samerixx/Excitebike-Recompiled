@@ -1,0 +1,2 @@
+# Excitebike sub_C32F at $C32F: LDA $10; AND #$7F; STA $2000; STA $10; RTS
+A5 10 29 7F 8D 00 20 85 10 60
