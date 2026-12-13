@@ -70,6 +70,16 @@ F1 settings include display mode and master, music, and effects volume. The
 widescreen mode expands the game view rather than stretching the 4:3 image.
 Settings are saved in your Windows application-data folder.
 
+## Modifications & Improvements
+
+* **Widescreen Support:** Added support for widescreen aspect ratios.
+* **Track Builder Fixes:** Fixed saving and loading custom tracks in Design mode. Tracks are now properly saved in the `.ebtrack` format inside `%AppData%\Roaming` (e.g., `C:\Users\user\AppData\Roaming\Excitebike\ExcitebikePC\tracks`).
+
+## About & Development Status
+
+* **AI-Assisted Project:** Parts of this project, including the fixes and modifications, were developed with AI assistance. I am currently a cs student just starting out with static/dynamic recompilation and learning the inner workings of the **MOS 6502** processor.
+* **Work in Progress:** This repository is actively evolving—expect further updates, refinements, and bug fixes in the future as I continue learning!
+
 ## What is recompiled?
 
 During the build, the recompiler translates the Excitebike PRG and the
