@@ -10,3 +10,5 @@
 /z_listing.asm
 /z_debug.txt
 /CMakeUserPresets.json
+/CHR_ROM.chr
+/header.bin
