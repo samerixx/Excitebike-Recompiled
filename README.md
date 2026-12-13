@@ -1,4 +1,4 @@
-# Excitebike PC
+# Excitebike Recompiled
 
 A Windows build of Excitebike that keeps the original game and menus, with a
 native C++ recompilation of the game's 6502 CPU code. The PPU and APU still use
