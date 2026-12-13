@@ -15,8 +15,10 @@
 #include "Core/Picture.hpp"
 #include "Core/Processor.hpp"
 #include "Core/Shared.hpp"
+#include "recompiler/cpu.h"
 #include <memory>
 #include <chrono>
+#include <functional>
 
 ///////////////////////////////////////////////////////////////////////////////
 // Namespace NES
@@ -43,6 +45,7 @@ private:
     ///////////////////////////////////////////////////////////////////////////
     Cartridge m_cartridge;              //<!
     CPU m_cpu;                          //<!
+    ::Cpu m_nativeCpu;
     Audio::Player m_player;             //<!
     PictureBus m_pbus;                  //<!
     PPU m_ppu;                          //<!
@@ -54,6 +57,7 @@ private:
     TimePoint m_lastWakeUp;             //<!
     Duration m_elapsedTime;             //<!
     bool m_paused;                      //<!
+    std::function<bool(Emulator&, Address)> m_instructionHook;
 
 public:
     ///////////////////////////////////////////////////////////////////////////
@@ -63,6 +67,7 @@ public:
     ///
     ///////////////////////////////////////////////////////////////////////////
     Emulator(const Path& romPath, bool enableAudio = true);
+    ~Emulator();
 
 public:
     ///////////////////////////////////////////////////////////////////////////
@@ -72,12 +77,20 @@ public:
     void TogglePause(void);
 
     ///////////////////////////////////////////////////////////////////////////
+    /// \brief Reset the game to its cartridge reset vector
+    ///
+    ///////////////////////////////////////////////////////////////////////////
+    void Reset(void);
+    void RestartRace(void);
+
+    ///////////////////////////////////////////////////////////////////////////
     /// \brief Check if the emulator is currently paused
     ///
     /// \return True if the emulator is paused, false otherwise
     ///
     ///////////////////////////////////////////////////////////////////////////
     bool IsPaused(void) const;
+    bool IsGamePaused(void);
 
     ///////////////////////////////////////////////////////////////////////////
     /// \brief Skip one cycle in the emulator
@@ -98,6 +111,14 @@ public:
     ///
     ///////////////////////////////////////////////////////////////////////////
     void SetController1State(Byte buttons);
+
+    void SetInstructionHook(std::function<bool(Emulator&, Address)> hook);
+    Byte ReadCpuMemory(Address address);
+    void WriteCpuMemory(Address address, Byte value);
+    void ReturnFromSubroutine(bool carry);
+    void SetAudioVolumes(float master, float music, float effects);
+    void SetWidescreen(bool enabled);
+    void SetPauseMenuSelection(int selection);
 
     ///////////////////////////////////////////////////////////////////////////
     /// \brief Update the emulator state

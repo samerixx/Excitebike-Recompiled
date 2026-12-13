@@ -57,6 +57,7 @@ private:
     constexpr static int SCANLINE_END_CYCLE = 340;
     constexpr static int VISIBLE_SCANLINES = 240;
     constexpr static int SCANLINE_VISIBLE_DOTS = 256;
+    constexpr static int WIDESCREEN_VISIBLE_DOTS = NES_RENDER_WIDTH;
     constexpr static int FRAME_END_SCANLINE = 261;
     constexpr static int ATTRIBUTE_OFFSET = 0x3C0;
 
@@ -66,6 +67,7 @@ private:
     ///////////////////////////////////////////////////////////////////////////
     PictureBus& m_bus;
     std::vector<Byte> m_screen;
+    mutable std::vector<Byte> m_displayScreen;
     std::vector<Byte> m_buffer;
     std::function<void(void)> m_vblankCallback;
     std::vector<Byte> m_spriteMemory;
@@ -76,10 +78,13 @@ private:
     bool m_evenFrame;
     bool m_vblank;
     bool m_sprZeroHit;
+    bool m_spriteZeroOnScanline;
     bool m_spriteOverflow;
     Address m_dataAddress;
     Address m_tempAddress;
+    Address m_wideDataAddress;
     Byte m_fineXScroll;
+    Byte m_wideFineXScroll;
     bool m_firstWrite;
     Byte m_dataBuffer;
     Byte m_spriteDataAddress;
@@ -90,6 +95,17 @@ private:
     bool m_showBackground;
     bool m_hideEdgeSprites;
     bool m_hideEdgeBackground;
+    bool m_widescreen;
+    int m_pauseMenuSelection;
+    bool m_restoreWidescreen;
+    bool m_pendingWidescreen;
+    bool m_widescreenChangePending;
+    bool m_backgroundCacheValid;
+    Address m_cachedBackgroundAddress;
+    CharacterPage m_cachedBackgroundPage;
+    Byte m_cachedBackgroundPatternLow;
+    Byte m_cachedBackgroundPatternHigh;
+    Byte m_cachedBackgroundAttribute;
     CharacterPage m_bgPage;
     CharacterPage m_sprPage;
     Address m_dataAddrIncrement;
@@ -111,6 +127,7 @@ public:
     ///
     ///////////////////////////////////////////////////////////////////////////
     const std::vector<Byte>& GetScreen(void) const;
+    void SetPauseMenuSelection(int selection);
 
     ///////////////////////////////////////////////////////////////////////////
     /// \brief Step through the PPU pipeline
@@ -131,6 +148,7 @@ public:
     ///
     ///////////////////////////////////////////////////////////////////////////
     void SetVBlankCallback(std::function<void(void)> callback);
+    void SetWidescreen(bool enabled);
 
     ///////////////////////////////////////////////////////////////////////////
     /// \brief Set the control byte for the PPU
@@ -221,6 +239,9 @@ public:
     void DoDMA(const Byte* pagePtr);
 
 private:
+    void DrawPauseMenu(std::vector<Byte>& screen) const;
+
+private:
     ///////////////////////////////////////////////////////////////////////////
     /// \brief Pre-render step
     ///
@@ -244,6 +265,9 @@ private:
     ///
     ///////////////////////////////////////////////////////////////////////////
     void VerticalBlankStep(void);
+    bool BackgroundPixelOpaque(Address address, int fineX);
+    bool SpritePixelOpaque(Byte index, int x, int y);
+    void InvalidateBackgroundCache(void);
 };
 
 } // !namespace NES

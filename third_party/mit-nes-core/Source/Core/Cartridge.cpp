@@ -92,12 +92,21 @@ Cartridge::iNESHeader Cartridge::ReadAndValidateHeader(std::ifstream& file)
         throw std::runtime_error("PAL ROM not supported.");
     }
 
-    // Check for valid padding
-    for (int i = 0; i < 5; ++i)
+    const bool nes2 = (header.flags7 & 0x0C) == 0x08;
+    if (nes2 && header.flags9 != 0)
     {
-        if (header.padding[i] != 0)
+        throw std::runtime_error("NES 2.0 extended ROM sizes are not supported.");
+    }
+
+    // NES 2.0 reuses the legacy padding bytes for extended header fields.
+    if (!nes2)
+    {
+        for (int i = 0; i < 5; ++i)
         {
-            throw std::runtime_error("Invalid padding in iNES header.");
+            if (header.padding[i] != 0)
+            {
+                throw std::runtime_error("Invalid padding in iNES header.");
+            }
         }
     }
 

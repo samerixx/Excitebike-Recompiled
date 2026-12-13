@@ -11,6 +11,7 @@
 #include "Core/Processor/OpCodes.hpp"
 #include "Utils.hpp"
 #include <list>
+#include <functional>
 
 ///////////////////////////////////////////////////////////////////////////////
 // Namespace NES
@@ -45,6 +46,8 @@ private:
     MainBus& m_bus;                         //<!
     int m_irqPulldowns;                     //<!
     std::list<IRQHandler> m_irqHandlers;    //<!
+    std::function<bool(CPU&, Address)> m_instructionHook;
+    std::function<void(bool)> m_irqStateCallback;
 
 public:
     ///////////////////////////////////////////////////////////////////////////
@@ -83,6 +86,10 @@ public:
     ///
     ///////////////////////////////////////////////////////////////////////////
     Address GetPC(void);
+
+    void ReturnFromSubroutine(bool carry);
+    void SetInstructionHook(std::function<bool(CPU&, Address)> hook);
+    void SetIRQStateCallback(std::function<void(bool)> callback);
 
     ///////////////////////////////////////////////////////////////////////////
     /// \brief Skip cycles for OAM DMA

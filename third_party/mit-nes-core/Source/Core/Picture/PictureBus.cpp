@@ -4,6 +4,7 @@
 #include "Core/Picture/PictureBus.hpp"
 #include "Core/Cartridge.hpp"
 #include "Core/Enums.hpp"
+#include <algorithm>
 
 ///////////////////////////////////////////////////////////////////////////////
 // Namespace NES
@@ -33,6 +34,12 @@ bool PictureBus::SetMapper(std::shared_ptr<Mapper> mapper)
     m_mapper = mapper;
     UpdateMirroring();
     return (true);
+}
+
+void PictureBus::Reset(void)
+{
+    std::fill(m_palette.begin(), m_palette.end(), 0);
+    std::fill(m_ram.begin(), m_ram.end(), 0);
 }
 
 ///////////////////////////////////////////////////////////////////////////////

@@ -5,6 +5,7 @@
 #include "Core/Processor/OpCodes.hpp"
 #include <iostream>
 #include <iomanip>
+#include <utility>
 
 ///////////////////////////////////////////////////////////////////////////////
 // Namespace NES
@@ -43,6 +44,11 @@ void CPU::Step(void)
         return;
     }
 
+    if (m_instructionHook && m_instructionHook(*this, r_pc))
+    {
+        return;
+    }
+
     Byte opcode = m_bus.Read(r_pc++);
     int cycleLength = OperationCycles[opcode];
 
@@ -69,17 +75,48 @@ void CPU::Reset(Address address)
 {
     m_skipCycles = 0;
     m_cycles = 0;
+    m_pendingNMI = false;
+    m_irqPulldowns = 0;
     r_a = 0; r_x = 0; r_y = 0;
     f_i = true;
     f_c = false; f_d = false; f_n = false; f_v = false; f_z = false;
     r_pc = address;
     r_sp = 0xFD;
+    if (m_irqStateCallback)
+    {
+        m_irqStateCallback(false);
+    }
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 Address CPU::GetPC(void)
 {
     return (r_pc);
+}
+
+///////////////////////////////////////////////////////////////////////////////
+void CPU::ReturnFromSubroutine(bool carry)
+{
+    r_pc = PullStack();
+    r_pc |= PullStack() << 8;
+    r_pc++;
+    f_c = carry;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+void CPU::SetInstructionHook(std::function<bool(CPU&, Address)> hook)
+{
+    m_instructionHook = hook;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+void CPU::SetIRQStateCallback(std::function<void(bool)> callback)
+{
+    m_irqStateCallback = std::move(callback);
+    if (m_irqStateCallback)
+    {
+        m_irqStateCallback(m_irqPulldowns != 0);
+    }
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -112,8 +149,11 @@ IRQHandler& CPU::CreateIRQHandler(void)
 ///////////////////////////////////////////////////////////////////////////////
 void CPU::SetIRQPulldown(int bit, bool state)
 {
-    int mask = ~(1 << bit);
-    m_irqPulldowns = (m_irqPulldowns & mask) | state;
+    m_irqPulldowns = (m_irqPulldowns & ~bit) | (state ? bit : 0);
+    if (m_irqStateCallback)
+    {
+        m_irqStateCallback(m_irqPulldowns != 0);
+    }
 }
 
 ///////////////////////////////////////////////////////////////////////////////

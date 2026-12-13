@@ -18,6 +18,7 @@ namespace NES
 // Constants
 ///////////////////////////////////////////////////////////////////////////////
 constexpr Uint16 NES_WIDTH = 256;
+constexpr Uint16 NES_RENDER_WIDTH = 341;
 constexpr Uint16 NES_HEIGHT = 240;
 constexpr Uint32 CPU_FREQUENCY = 1789773;
 constexpr Uint32 PPU_FREQUENCY = CPU_FREQUENCY * 3;

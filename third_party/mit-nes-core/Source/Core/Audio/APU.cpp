@@ -2,6 +2,7 @@
 // Dependencies
 ///////////////////////////////////////////////////////////////////////////////
 #include "Core/Audio/APU.hpp"
+#include <algorithm>
 #include <chrono>
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -25,18 +26,51 @@ APU::APU(
     , m_timer(std::chrono::nanoseconds(
         int64_t(1e9) / int64_t(player.outputSampleRate)
     ))
+    , m_masterVolume(1.0f)
+    , m_musicVolume(1.0f)
+    , m_effectsVolume(1.0f)
+    , m_writeCategory(SoundCategory::EFFECTS)
+    , m_pulse1Category(SoundCategory::EFFECTS)
+    , m_pulse2Category(SoundCategory::EFFECTS)
+    , m_triangleCategory(SoundCategory::EFFECTS)
+    , m_noiseCategory(SoundCategory::EFFECTS)
+    , m_dmcCategory(SoundCategory::EFFECTS)
 {}
 
 ///////////////////////////////////////////////////////////////////////////////
-float APU::Mix(Byte pulse1, Byte pulse2, Byte triangle, Byte noise, Byte dmc)
+float APU::Mix(
+    Byte pulse1,
+    Byte pulse2,
+    Byte triangle,
+    Byte noise,
+    Byte dmc,
+    SoundCategory pulse1Category,
+    SoundCategory pulse2Category,
+    SoundCategory triangleCategory,
+    SoundCategory noiseCategory,
+    SoundCategory dmcCategory,
+    float masterVolume,
+    float musicVolume,
+    float effectsVolume
+)
 {
-    float pulse1out = static_cast<float>(pulse1);
-    float pulse2out = static_cast<float>(pulse2);
-
+    const float pulse1Volume =
+        pulse1Category == SoundCategory::MUSIC ? musicVolume : effectsVolume;
+    const float pulse2Volume =
+        pulse2Category == SoundCategory::MUSIC ? musicVolume : effectsVolume;
+    const float triangleVolume =
+        triangleCategory == SoundCategory::MUSIC ? musicVolume : effectsVolume;
+    const float noiseVolume =
+        noiseCategory == SoundCategory::MUSIC ? musicVolume : effectsVolume;
+    const float dmcVolume =
+        dmcCategory == SoundCategory::MUSIC ? musicVolume : effectsVolume;
+    const float pulse_sum =
+        static_cast<float>(pulse1) * pulse1Volume +
+        static_cast<float>(pulse2) * pulse2Volume;
     float pulse_out = 0;
-    if (pulse1out + pulse2out != 0)
+    if (pulse_sum != 0)
     {
-        pulse_out = 95.88 / ((8128.0 / (pulse1out + pulse2out)) + 100.0);
+        pulse_out = 95.88 / ((8128.0 / pulse_sum) + 100.0);
     }
 
     float tnd_out = 0;
@@ -44,16 +78,16 @@ float APU::Mix(Byte pulse1, Byte pulse2, Byte triangle, Byte noise, Byte dmc)
     float noiseout = static_cast<float>(noise);
     float dmcout = static_cast<float>(dmc);
 
-    if (triangleout + noiseout + dmcout != 0)
+    const float tnd_sum =
+        (triangleout / 8227.0f) * triangleVolume +
+        (noiseout / 12241.0f) * noiseVolume +
+        (dmcout / 22638.0f) * dmcVolume;
+    if (tnd_sum != 0.0f)
     {
-        float tnd_sum =
-            (triangleout / 8227.0) +
-            (noiseout / 12241.0) +
-            (dmcout / 22638.0);
         tnd_out = 159.79 / (1.0 / tnd_sum + 100.0);
     }
 
-    return (pulse_out + tnd_out);
+    return (pulse_out + tnd_out) * masterVolume;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -73,10 +107,33 @@ void APU::Step(void)
             m_pulse2.Sample(),
             m_triangle.Sample(),
             m_noise.Sample(),
-            m_dmc.Sample()
+            m_dmc.Sample(),
+            m_pulse1Category,
+            m_pulse2Category,
+            m_triangleCategory,
+            m_noiseCategory,
+            m_dmcCategory,
+            m_masterVolume,
+            m_musicVolume,
+            m_effectsVolume
         ));
     }
     m_dividedByTwo = !m_dividedByTwo;
+}
+
+void APU::Reset(void)
+{
+    WriteRegister(APU_CONTROL, 0);
+    for (Address address = APU_SQ1_VOL; address <= APU_DMC_LEN; ++address)
+    {
+        WriteRegister(address, 0);
+    }
+    WriteRegister(APU_FRAME_CONTROL, 0);
+    m_counter.Reset(Audio::FrameCounter::Mode::Seq4Step, false);
+    m_counter.ClearFrameInterrupt();
+    m_dmc.ClearInterrupt();
+    m_queue.Reset();
+    m_dividedByTwo = false;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -101,6 +158,27 @@ Byte APU::ReadStatus(void)
 ///////////////////////////////////////////////////////////////////////////////
 void APU::WriteRegister(Address address, Byte value)
 {
+    if (address >= APU_SQ1_VOL && address <= APU_SQ1_HI)
+    {
+        m_pulse1Category = m_writeCategory;
+    }
+    else if (address >= APU_SQ2_VOL && address <= APU_SQ2_HI)
+    {
+        m_pulse2Category = m_writeCategory;
+    }
+    else if (address >= APU_TRI_LINEAR && address <= APU_TRI_HI)
+    {
+        m_triangleCategory = m_writeCategory;
+    }
+    else if (address >= APU_NOISE_VOL && address <= APU_NOISE_HI)
+    {
+        m_noiseCategory = m_writeCategory;
+    }
+    else if (address >= APU_DMC_FREQ && address <= APU_DMC_LEN)
+    {
+        m_dmcCategory = m_writeCategory;
+    }
+
     switch (address)
     {
     case APU_SQ1_VOL:
@@ -266,6 +344,28 @@ void APU::WriteRegister(Address address, Byte value)
         break;
     }
     }
+}
+
+///////////////////////////////////////////////////////////////////////////////
+void APU::SetVolumes(float master, float music, float effects)
+{
+    const float newMaster = std::clamp(master, 0.0f, 1.0f);
+    const float newMusic = std::clamp(music, 0.0f, 1.0f);
+    const float newEffects = std::clamp(effects, 0.0f, 1.0f);
+    if (newMaster != m_masterVolume
+        || newMusic != m_musicVolume
+        || newEffects != m_effectsVolume)
+    {
+        m_queue.Reset();
+    }
+    m_masterVolume = newMaster;
+    m_musicVolume = newMusic;
+    m_effectsVolume = newEffects;
+}
+
+void APU::SetWriteCategory(SoundCategory category)
+{
+    m_writeCategory = category;
 }
 
 ///////////////////////////////////////////////////////////////////////////////

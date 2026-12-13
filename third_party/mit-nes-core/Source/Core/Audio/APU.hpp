@@ -23,6 +23,12 @@
 namespace NES
 {
 
+enum class SoundCategory
+{
+    MUSIC,
+    EFFECTS
+};
+
 ///////////////////////////////////////////////////////////////////////////////
 /// \brief
 ///
@@ -79,6 +85,15 @@ private:
     bool m_dividedByTwo;                //<! Indicate if it is divided by two
     Audio::RingBuffer<float>& m_queue;  //<! Audio queue for the player
     Audio::Timer m_timer;               //<! Timer for APU operations
+    float m_masterVolume;
+    float m_musicVolume;
+    float m_effectsVolume;
+    SoundCategory m_writeCategory;
+    SoundCategory m_pulse1Category;
+    SoundCategory m_pulse2Category;
+    SoundCategory m_triangleCategory;
+    SoundCategory m_noiseCategory;
+    SoundCategory m_dmcCategory;
 
 public:
     ///////////////////////////////////////////////////////////////////////////
@@ -101,6 +116,7 @@ public:
     ///
     ///////////////////////////////////////////////////////////////////////////
     void Step(void);
+    void Reset(void);
 
     ///////////////////////////////////////////////////////////////////////////
     /// \brief
@@ -118,6 +134,23 @@ public:
     ///
     ///////////////////////////////////////////////////////////////////////////
     void WriteRegister(Address address, Byte value);
+    void SetWriteCategory(SoundCategory category);
+    void SetVolumes(float master, float music, float effects);
+    static float Mix(
+        Byte pulse1,
+        Byte pulse2,
+        Byte triangle,
+        Byte noise,
+        Byte dmc,
+        SoundCategory pulse1Category,
+        SoundCategory pulse2Category,
+        SoundCategory triangleCategory,
+        SoundCategory noiseCategory,
+        SoundCategory dmcCategory,
+        float masterVolume,
+        float musicVolume,
+        float effectsVolume
+    );
 
 private:
     ///////////////////////////////////////////////////////////////////////////
@@ -131,25 +164,6 @@ private:
     Audio::FrameCounter SetupFrameCounter(IRQHandler& irq);
 
 private:
-    ///////////////////////////////////////////////////////////////////////////
-    /// \brief
-    ///
-    /// \param pulse1
-    /// \param pulse2
-    /// \param triangle
-    /// \param noise
-    /// \param dmc
-    ///
-    /// \return
-    ///
-    ///////////////////////////////////////////////////////////////////////////
-    static float Mix(
-        Byte pulse1,
-        Byte pulse2,
-        Byte triangle,
-        Byte noise,
-        Byte dmc
-    );
 };
 
 } // !namespace NES

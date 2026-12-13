@@ -77,6 +77,7 @@ public:
     ///
     ///////////////////////////////////////////////////////////////////////////
     void SetButtonStates(Byte buttons);
+    void Reset(void);
 };
 
 } // !namespace NES

@@ -52,4 +52,11 @@ void Controller::SetButtonStates(Byte buttons)
     m_buttonStates = buttons;
 }
 
+void Controller::Reset(void)
+{
+    m_strobe = false;
+    m_keyStates = 0;
+    m_buttonStates = 0;
+}
+
 } // !namespace NES

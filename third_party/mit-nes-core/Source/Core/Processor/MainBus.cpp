@@ -2,6 +2,7 @@
 // Dependencies
 ///////////////////////////////////////////////////////////////////////////////
 #include "Core/Processor/MainBus.hpp"
+#include <algorithm>
 #include <iostream>
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -159,6 +160,13 @@ bool MainBus::SetMapper(std::shared_ptr<Mapper> mapper)
     }
     m_mapper = mapper;
     return (true);
+}
+
+void MainBus::Reset(void)
+{
+    std::fill(m_ram.begin(), m_ram.end(), 0);
+    m_controller1.Reset();
+    m_controller2.Reset();
 }
 
 ///////////////////////////////////////////////////////////////////////////////
